@@ -1,6 +1,6 @@
 # ForgeAI Evidence Workbench
 
-[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/213e345)
+[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/1227d70)
 
 ForgeAI turns a brief and a document folder into a runnable document agent. The factory writes requirements, selects tools, builds a passage index, generates test questions and records how the agent answered them. Reviewers can inspect the exact passage behind an answer, remove its source, or change a policy and compare the results.
 
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Local setup and first build
 
-Use Git, Node.js 22 or later, npm and Python 3 with `venv` and pip. The following macOS/Linux commands check out the complete implementation used by the examples. The hosted pilot runs [release 601446c](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/601446c). Use that revision instead to inspect deployed behavior.
+Use Git, Node.js 22 or later, npm and Python 3.10 or later with `venv` and pip. The following macOS/Linux commands check out the complete implementation used by the examples. The hosted pilot runs [release 601446c](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/601446c). Use that revision instead to inspect deployed behavior.
 
 ```sh
 git clone https://github.com/tulasiram2005/forgeai-evidence-workbench.git
 cd forgeai-evidence-workbench
-git switch --detach 213e345
+git switch --detach 1227d70
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements-pdf.txt
