@@ -1,6 +1,6 @@
 # ForgeAI Evidence Workbench
 
-[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/5bd7e98)
+[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/213e345)
 
 ForgeAI turns a brief and a document folder into a runnable document agent. The factory writes requirements, selects tools, builds a passage index, generates test questions and records how the agent answered them. Reviewers can inspect the exact passage behind an answer, remove its source, or change a policy and compare the results.
 
@@ -61,7 +61,7 @@ Use Git, Node.js 22 or later, npm and Python 3 with `venv` and pip. The followin
 ```sh
 git clone https://github.com/tulasiram2005/forgeai-evidence-workbench.git
 cd forgeai-evidence-workbench
-git switch --detach 5bd7e98
+git switch --detach 213e345
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements-pdf.txt
@@ -127,4 +127,4 @@ Balanced accuracy averages supported-answer recall and refusal recall. Overall p
 
 - **Finding a passage did not guarantee an answer.** In 82 failed development cases, the hybrid retriever placed the required evidence in its top three and the agent withheld the answer. The workbench therefore lets a reviewer inspect related passages after a refusal. Whether that improves human decision accuracy or speed remains unmeasured. [Failure analysis](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/5bd7e98/evidence/funnel/summary.json)
 - **The brief changed executable behavior.** The procurement agent returned a cited pack size and calculated an order quantity. The policy agent declined both operations and still quoted the receiving policy. The rehearsal exposed a calculator dispatch defect and its checks caught deliberately altered tool grants. [Side-by-side responses](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/5bd7e98/evidence/brief-contrast/results.json)
-- **Human comparison remains open.** The paired rehearsal can seal cases and a comparator configuration before scoring both agents on the same extracted evidence. No independent human-authored baseline or observed time-saving result is claimed. [Rehearsal runner](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/5bd7e98/scripts/blind-rehearsal.mjs)
+- **Factory versus manually specified configuration.** On the conservation demo's published cases the factory passed 34/37 and the comparator passed 30/37. The factory alone passed four cases, the comparator alone passed none, and both failed three. Both used the same passages and judge. Run `node scripts/compare-conservation.mjs` in the complete checkout to reproduce the paired responses. Independent human authorship and human setup time have not been established. [Frozen method and results](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/213e345/evidence/conservation-comparison)
