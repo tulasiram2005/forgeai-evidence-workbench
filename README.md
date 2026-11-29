@@ -1,6 +1,6 @@
 # ForgeAI Evidence Workbench
 
-[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/1227d70)
+[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/a31a572)
 
 ForgeAI turns a brief and a document folder into a runnable document agent. The factory writes requirements, selects tools, builds a passage index, generates test questions and records how the agent answered them. Reviewers can inspect the exact passage behind an answer, remove its source, or change a policy and compare the results.
 
@@ -61,7 +61,7 @@ Use Git, Node.js 22 or later, npm and Python 3.10 or later with `venv` and pip. 
 ```sh
 git clone https://github.com/tulasiram2005/forgeai-evidence-workbench.git
 cd forgeai-evidence-workbench
-git switch --detach 1227d70
+git switch --detach a31a572
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements-pdf.txt
@@ -127,4 +127,10 @@ Balanced accuracy averages supported-answer recall and refusal recall. Overall p
 
 - **Finding a passage did not guarantee an answer.** In 82 failed development cases, the hybrid retriever placed the required evidence in its top three and the agent withheld the answer. The workbench therefore lets a reviewer inspect related passages after a refusal. Whether that improves human decision accuracy or speed remains unmeasured. [Failure analysis](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/5bd7e98/evidence/funnel/summary.json)
 - **The brief changed executable behavior.** The procurement agent returned a cited pack size and calculated an order quantity. The policy agent declined both operations and still quoted the receiving policy. The rehearsal exposed a calculator dispatch defect and its checks caught deliberately altered tool grants. [Side-by-side responses](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/5bd7e98/evidence/brief-contrast/results.json)
-- **Factory versus manually specified configuration.** On the conservation demo's published cases the factory passed 34/37 and the comparator passed 30/37. The factory alone passed four cases, the comparator alone passed none, and both failed three. Both used the same passages and judge. Run `node scripts/compare-conservation.mjs` in the complete checkout to reproduce the paired responses. Independent human authorship and human setup time have not been established. [Frozen method and results](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/213e345/evidence/conservation-comparison)
+- **Factory versus manually specified configuration.** On the conservation demo's published cases the factory passed 34/37 and the comparator passed 30/37. The factory alone passed four cases, the comparator alone passed none, and both failed three. Both used the same passages and judge. Run `node scripts/compare-conservation.mjs` in the complete checkout to reproduce the paired responses. This earlier configuration is retained as a separate comparison. [Frozen method and results](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/213e345/evidence/conservation-comparison)
+
+### Factory versus requester-designed agent
+
+The requester specified the reference-desk instructions, CSV lookup and calculator permissions, evidence requirements, refusal rules and trade-off. The executable translation was frozen before scoring. On the same 37 published conservation cases, the factory passed 34 and the requester-designed agent passed 31. Both passed 31 and both missed three. The factory alone passed three paraphrases. There were no requester-only wins. This is a published-suite comparison with previously known aggregate results.
+
+Run `node scripts/compare-human-conservation.mjs` to reproduce the paired scores, or `node scripts/test-conservation-desk.mjs` to check the policy-specific behavior. The latter includes a request for 25 glassine sleeves that returns two whole packs at 24 sleeves per pack, with a citation to the catalogue row. [Policy and design](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/a31a572/examples/conservation-human/policy.json) · [Method and full responses](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/a31a572/evidence/conservation-human)
