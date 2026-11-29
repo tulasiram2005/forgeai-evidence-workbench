@@ -13,7 +13,19 @@ if path.suffix.lower() == '.pdf':
     reader = PdfReader(path)
     if len(reader.pages) > 250:
         sys.exit('PDF exceeds 250 pages.')
-    pages = [(p.extract_text(extraction_mode='layout') or '').strip().splitlines() for p in reader.pages]
+    plain = '--plain' in sys.argv[2:]
+    extracted = []
+    characters = 0
+    for page in reader.pages:
+        text = (page.extract_text() if plain else page.extract_text(extraction_mode='layout')) or ''
+        characters += len(text) + bool(extracted)
+        if characters > 400000:
+            sys.exit('PDF extracted text exceeds 400,000 characters.')
+        extracted.append(text)
+    if plain:
+        print(json.dumps({'text': '\n'.join(extracted) + '\n'}))
+        sys.exit(0)
+    pages = [text.strip().splitlines() for text in extracted]
     if any(not any(s.strip() for s in lines) for lines in pages):
         sys.exit('PDF contains a page without extractable text. Supply OCR text or a transcript.')
     edges = Counter(s.strip() for lines in pages for s in set(lines[:1] + lines[-1:]))
@@ -31,8 +43,10 @@ else:
         if info.file_size > 2000000:
             sys.exit('DOCX document XML exceeds 2 MB.')
         data = archive.read(info)
-    if b'<!DOCTYPE' in data.upper():
-        sys.exit('Unsupported DOCX document type declaration.')
-    root = ET.fromstring(data)
+    class DocumentTree(ET.TreeBuilder):
+        def doctype(self, name, public_id, system_id):
+            raise ValueError('Unsupported DOCX document type declaration.')
+
+    root = ET.fromstring(data, parser=ET.XMLParser(target=DocumentTree()))
     lines = [''.join(t.text or '' for t in p.iter(tag+'t')) for p in root.iter(tag+'p')]
     print(json.dumps({'text':'\n'.join(lines)}))

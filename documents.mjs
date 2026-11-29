@@ -13,13 +13,13 @@ export async function readDocuments(folder,structured=true){
       if(!entry.isFile()||!['.md','.txt','.csv','.pdf',...(structured?['.docx']:[])].includes(extname(path).toLowerCase()))continue;
       const size=(await stat(path)).size; bytes+=size;
       if(docs.length>=32||bytes>16_000_000)throw Error('Input exceeds 32 files or 16 MB.');
-      if(structured && /\.(pdf|docx)$/i.test(path)){
-        const parsed=JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./read-document.py',import.meta.url)),path],{encoding:'utf8',timeout:20000,maxBuffer:4000000}));
+      if(/\.(pdf|docx)$/i.test(path)){
+        const parsed=JSON.parse(execFileSync('python3',[fileURLToPath(new URL('./read-document.py',import.meta.url)),path,...(structured?[]:['--plain'])],{encoding:'utf8',timeout:20000,maxBuffer:4000000}));
         if(!parsed.text.trim())throw Error('No readable text in '+entry.name);
         docs.push({name:relative(folder,path),...parsed});
         continue;
       }
-      const text=/\.pdf$/i.test(path)?execFileSync('python3',['-c','from pypdf import PdfReader; import sys; print("\\n".join(p.extract_text() or "" for p in PdfReader(sys.argv[1]).pages))',path],{encoding:'utf8',timeout:20000,maxBuffer:1600000}):await readFile(path,'utf8');
+      const text=await readFile(path,'utf8');
       if(!text.trim()) throw Error('No readable text in '+entry.name);
       docs.push({name:relative(folder,path),text});
     }
