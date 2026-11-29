@@ -28,6 +28,7 @@ async function runBuild(workerData,budgetMs){
   }finally{clearTimeout(timer);await worker.terminate();}
 }
 async function runtimeAnswer(def,query){
+  if(def.runtime?.kind==='conservation-reference-desk')return (await import('./public/conservation-desk.mjs')).conservationDesk(def,query);
   if(def.runtime?.kind==='evidence-first')return strictAnswer(def,query);
   if(def.retrieval?.gate){
     const {loadLocalGate,crossScores}=await import('./retrieval/local-gate.mjs');
