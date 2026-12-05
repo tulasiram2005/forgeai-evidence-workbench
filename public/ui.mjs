@@ -481,7 +481,7 @@ byId('review-run').onclick = async () => {
       block.append(item('span',result.outcome==='error'?'Execution error':result.passed?'Pass':'Fail','tag '+(result.passed?'pass':'fail')),item('h3',output.cases[index].question));
       if(result.actual)block.append(evidenceRow('Observed',result.actual.status),item('p',result.actual.text));
       for(const issue of result.issues) block.append(evidenceRow(result.actual?'Mismatch':'Error',issue));
-      for(const citation of result.actual?.citations ?? []) block.append(evidenceRow('Source',citation.source+' · '+citation.id));
+      for(const citation of result.actual?.citations ?? []) if(citation && typeof citation.source==='string')block.append(evidenceRow('Source',citation.source+' · '+citation.id));
       return block;
     }));
     byId('review-download').hidden=false;

@@ -331,6 +331,8 @@ test('blind review validates all local citations even without a named source',as
   const good={status:'answered',text:'18 hours',citations:[passage]};
   const review=response=>runReview(run.definition,[entry],()=>response);
   assert.equal((await review(good)).passed,1);
+  assert.equal((await review({...good,citations:[null]})).passed,0);
+  assert.equal((await review({...good,parts:[null]})).passed,0);
   assert.equal((await review({...good,citations:[]})).passed,0);
   assert.equal((await review({...good,citations:[{...passage,text:'Altered 18 hours.'}]})).passed,0);
   assert.equal((await review({...good,parts:[{...good,citations:[{...passage,source:'missing'}]}]})).passed,0);
