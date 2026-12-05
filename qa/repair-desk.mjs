@@ -12,9 +12,19 @@ try {
   });
   await page.goto(url);
   await page.locator('#new-run').click();
+  for(const width of [360,1280]){
+    await page.setViewportSize({width,height:800});
+    await page.locator('#paste-block').evaluate(el=>el.open=true);
+    const button=await page.locator('#compile').boundingBox();
+    assert.ok(button && button.x>=0 && button.x+button.width<=width && button.y+button.height<=800);
+    assert.equal(await page.locator('.intake-body').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+    await page.screenshot({path:'/tmp/intake-'+width+'.png'});
+  }
+  await page.setViewportSize({width:360,height:800});
   await page.locator('#brief').fill(readFileSync('examples/repair-desk/brief.txt','utf8'));
   await page.locator('#files').setInputFiles(['stock.csv','handover.md'].map(file=>'examples/repair-desk/docs/'+file));
   await page.locator('#staged-list li').nth(1).waitFor();
+  assert.equal(await page.locator('#source-count').textContent(),'2 sources staged');
   await page.locator('#compile').click();
   await page.locator('#builder').waitFor({state:'hidden'});
   await page.locator('#tab-runner').click();

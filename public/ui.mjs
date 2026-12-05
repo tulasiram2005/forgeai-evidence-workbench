@@ -326,6 +326,7 @@ const dialog = byId('builder');
 byId('new-run').addEventListener('click', () => { dialog.showModal(); byId('brief').focus(); });
 byId('close').addEventListener('click', () => dialog.close());
 function renderStaged() {
+  byId('source-count').textContent = staged.length + (staged.length === 1 ? ' source staged' : ' sources staged');
   byId('staged-list').replaceChildren(...staged.map((doc, index) => {
     const li = item('li');
     const remove = item('button', 'Remove');

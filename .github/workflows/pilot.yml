@@ -30,4 +30,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: reviewer-browser-receipt
-          path: /tmp/browser-receipt.json
+          path: |
+            /tmp/browser-receipt.json
+            /tmp/intake-*.png
