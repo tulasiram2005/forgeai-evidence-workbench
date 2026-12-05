@@ -422,7 +422,7 @@ byId('build-form').addEventListener('submit', async event => {
     dialog.close();
     byId('main').scrollIntoView();
   } catch (error) { byId('build-error').textContent = error.message; }
-  finally { button.disabled = false; button.textContent = 'Compile and evaluate ↗'; }
+  finally { button.disabled = false; button.textContent = 'Compile and evaluate'; }
 });
 const reviewCases = [];
 let receipt;

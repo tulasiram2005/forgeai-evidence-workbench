@@ -269,3 +269,7 @@ del {background:#f6dfd2;color:#743a25} ins {background:#dceadc;color:#19452d}
   .intake-body {overflow:visible}
 }
 #builder .intake-actions .primary {margin:0}
+@media(max-width:420px){
+  .intake-actions {flex-wrap:wrap}
+  .intake-actions .primary,#source-count {white-space:nowrap}
+}
