@@ -348,6 +348,7 @@ test('sequential removal finds alternate support and rejects invented replacemen
   assert.deepEqual(receipt.rounds.map(r=>r.response.status),['answered','answered','refused']);
   assert.deepEqual(receipt.rounds.at(-1).withheld,['manual','notice']);
   const original=answer(definition,question);
+  await assert.rejects(auditSources(definition,question,()=>({...original,citations:[]}),original),/without verifiable evidence/);
   await assert.rejects(auditSources(definition,question,()=>({...original,citations:[{...original.citations[0],source:'missing'}]}),original),/indexed passage/);
 });
 

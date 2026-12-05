@@ -29,7 +29,7 @@ To verify source dependence, change **West, upper** to **Vault** in a new build 
 
 ## Reviewer integrity checks on this branch
 
-Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
+From a clone, run `git switch reviewer-evidence-integrity` to select this development branch. Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
 
 Run `node cli.mjs audit-chain DEFINITION.json 'Your question'` on a local document agent. Each round records the response and removes all sources cited in that round before asking again. A duplicate-policy example answers from the desk note, then from the handover, and finally refuses after both are withdrawn. This is one observed removal sequence. It does not enumerate all possible source combinations. [Example receipt](evidence/reviewer-integrity/result.json)
 
