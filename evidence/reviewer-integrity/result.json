@@ -1,0 +1,61 @@
+{
+  "experiment": "Synthetic reviewer regression",
+  "alteredQuoteIssues": [
+    "Citation does not match an indexed passage: desk-note.txt D1.1",
+    "Source does not support phrase: Friday"
+  ],
+  "trace": {
+    "question": "What is the collection deadline?",
+    "rounds": [
+      {
+        "withheld": [],
+        "cited": [
+          "desk-note.txt"
+        ],
+        "response": {
+          "status": "answered",
+          "text": "Collection deadline: Submit by noon.",
+          "citations": [
+            {
+              "id": "D1.1",
+              "source": "desk-note.txt",
+              "text": "Collection deadline: Submit by noon."
+            }
+          ]
+        }
+      },
+      {
+        "withheld": [
+          "desk-note.txt"
+        ],
+        "cited": [
+          "handover.txt"
+        ],
+        "response": {
+          "status": "answered",
+          "text": "Collection deadline: Submit by noon.",
+          "citations": [
+            {
+              "id": "D2.1",
+              "source": "handover.txt",
+              "text": "Collection deadline: Submit by noon."
+            }
+          ]
+        }
+      },
+      {
+        "withheld": [
+          "desk-note.txt",
+          "handover.txt"
+        ],
+        "cited": [],
+        "response": {
+          "status": "refused",
+          "text": "I could not establish that from the supplied sources.",
+          "citations": [],
+          "pointers": []
+        }
+      }
+    ]
+  }
+}

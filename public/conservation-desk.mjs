@@ -9,6 +9,17 @@ const decline = part => ({status:'refused',text:'The supplied documents do not e
 const clarification = (text,rows=[]) => ({status:'clarify',text,citations:rows.map(cited)});
 const quote = (chunk,tool) => ({status:'answered',text:chunk.text,citations:[cited(chunk)],...(tool?{tool}:{})});
 
+function catalogueRecord(chunk){
+  const fields=['code','material','pack_quantity','unit'];
+  // Older definitions retained the labelled citation and row without a header array.
+  const headers=chunk.columns ?? fields;
+  if(headers.length!==chunk.row.length || new Set(headers.map(clean)).size!==headers.length)return [];
+  if(!chunk.columns && chunk.text!==fields.map((h,i)=>h+' = '+chunk.row[i]).join(' · '))return [];
+  const indexes=fields.map(field=>headers.findIndex(h=>clean(h)===field));
+  if(indexes.includes(-1))return [];
+  return [{...chunk,row:indexes.map(i=>chunk.row[i])}];
+}
+
 function lookup(def,part,rows){
   const q=clean(part).replace(/[?.!]$/,'');
   const pack=q.match(/^how many packs (?:do i need |are (?:needed|required) )?for (\d{1,12}) (.+)$/);
@@ -41,7 +52,7 @@ function single(def,part){
   if(/\b(?:insurance|valuation|worth|cover|prices?|pricing|costs?|stock|order(?:ing)?|purchase)\b/.test(q))return decline(part);
   if(['which one','what about it'].includes(q))return clarification('Which catalogue material or handling procedure do you mean?');
   if(def.tools.includes('csv_lookup')){
-    const rows=def.chunks.filter(c=>c.source===def.catalogue && c.row?.length===4);
+    const rows=def.chunks.filter(c=>c.source===def.catalogue && Array.isArray(c.row)).flatMap(catalogueRecord);
     const response=lookup(def,part,rows);
     if(response)return response;
   }

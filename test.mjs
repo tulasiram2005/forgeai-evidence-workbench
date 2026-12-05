@@ -324,3 +324,40 @@ test('experimental part review preserves exceptions, missing attributes and dupl
   assert.equal(ambiguous.parts[0].status,'clarify');
   assert.equal(ambiguous.parts[0].citations.length,2);
 });
+
+test('blind review validates all local citations even without a named source',async()=>{
+  const passage=run.definition.chunks[0];
+  const entry={question:'How long?',status:'answered',facts:['18 hours']};
+  const good={status:'answered',text:'18 hours',citations:[passage]};
+  const review=response=>runReview(run.definition,[entry],()=>response);
+  assert.equal((await review(good)).passed,1);
+  assert.equal((await review({...good,citations:[]})).passed,0);
+  assert.equal((await review({...good,citations:[{...passage,text:'Altered 18 hours.'}]})).passed,0);
+  assert.equal((await review({...good,parts:[{...good,citations:[{...passage,source:'missing'}]}]})).passed,0);
+  const calculator={...run.definition,tools:['calculator']};
+  const arithmetic={question:'Calculate 6 * 3',status:'answered',facts:['18']};
+  assert.equal((await runReview(calculator,[arithmetic])).passed,1);
+});
+
+test('sequential removal finds alternate support and rejects invented replacement citations',async()=>{
+  const {traceSourceDependency}=await import('./public/source-audit.mjs');
+  const text='Drying time: Wait eighteen hours.';
+  const {definition}=build('Explain drying time.',['manual','notice'].map(name=>({name,text})));
+  const question='What is the drying time?';
+  const receipt=await traceSourceDependency(definition,question);
+  assert.deepEqual(receipt.rounds.map(r=>r.response.status),['answered','answered','refused']);
+  assert.deepEqual(receipt.rounds.at(-1).withheld,['manual','notice']);
+  const original=answer(definition,question);
+  await assert.rejects(auditSources(definition,question,()=>({...original,citations:[{...original.citations[0],source:'missing'}]}),original),/indexed passage/);
+});
+
+test('catalogue arithmetic uses named fields after a source schema change',async()=>{
+  const {conservationDesk}=await import('./public/conservation-desk.mjs');
+  const docs=[{name:'stock.csv',text:'code,material,minimum_stock,unit,pack_quantity\nMAT200,Tissue,9,sheets,4'}];
+  const {definition}=build('Look up inventory and calculate totals.',docs,{contextual:true});
+  const desk={...definition,catalogue:'stock.csv'};
+  const q='How many packs do I need for 10 sheets of MAT200?';
+  assert.equal(conservationDesk(desk,q).calculation.wholePacks,3);
+  const missing=build('Look up inventory and calculate totals.',[{name:'stock.csv',text:'code,material,minimum_stock,unit\nMAT200,Tissue,9,sheets'}],{contextual:true}).definition;
+  assert.equal(conservationDesk({...missing,catalogue:'stock.csv'},q).status,'refused');
+});

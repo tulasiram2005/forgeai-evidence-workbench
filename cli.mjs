@@ -101,6 +101,13 @@ async function main(){
     if(result.passed!==result.total)process.exitCode=2;
     return;
   }
+  if(command==='audit-chain'){
+    const {traceSourceDependency}=await import('./public/source-audit.mjs');
+    const definition=await json(args[0]);
+    const result=await traceSourceDependency(definition,args.slice(1).join(' '),runtimeAnswer);
+    console.log(JSON.stringify(result,null,2));
+    return;
+  }
   if(command==='audit'){
     const {auditSources}=await import('./public/source-audit.mjs');
     const result=await auditSources(await json(args[0]),args.slice(1).join(' '),runtimeAnswer);

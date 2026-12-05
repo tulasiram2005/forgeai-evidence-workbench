@@ -1,4 +1,5 @@
-import { answer } from './engine.mjs';
+import {documentEvidence} from './citation-check.mjs';
+import { answer, localToolAnswer } from './engine.mjs';
 
 const words = text => text.normalize('NFKC').toLowerCase().match(/[+-]?\d+(?:[.,]\d+)*|[\p{L}\p{N}]+/gu) ?? [];
 
@@ -31,17 +32,19 @@ export async function runReview(definition, cases, runner=answer) {
   const results = [];
   for (const entry of validated) {
     const actual = await runner(definition, entry.question);
-    const issues = [];
+    const {evidence,problems:issues}=documentEvidence(definition.chunks,actual);
+    const deterministicTool=['current_date','calculator'].includes(actual.tool) && !actual.citations?.length
+      ? localToolAnswer(definition,entry.question) : null;
+    const verifiedTool=deterministicTool?.status==='answered' && deterministicTool.tool===actual.tool && deterministicTool.text===actual.text;
     if (actual.status !== entry.status) issues.push('Expected '+entry.status+'; observed '+actual.status+'.');
     for (const fact of entry.facts) {
       if (!containsPhrase(actual.text, fact)) issues.push('Missing phrase: '+fact);
     }
-    if (entry.source) {
-      const evidence=actual.citations.filter(c=>c.source===entry.source && definition.chunks.some(
-        passage=>passage.id===c.id && passage.source===c.source && passage.text===c.text));
-      if(!evidence.length) issues.push('Missing source: '+entry.source);
-      else for(const fact of entry.facts) {
-        if(!evidence.some(c=>containsPhrase(c.text,fact)))issues.push('Source does not support phrase: '+fact);
+    const relevant=entry.source ? evidence.filter(c=>c.source===entry.source) : evidence;
+    if(entry.source && !relevant.length) issues.push('Missing source: '+entry.source);
+    else if(!verifiedTool) {
+      for(const fact of entry.facts){
+        if(!relevant.some(c=>containsPhrase(c.text,fact))) issues.push('Source does not support phrase: '+fact);
       }
     }
     results.push({passed:issues.length === 0, issues, actual});

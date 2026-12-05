@@ -21,6 +21,10 @@ try {
   await page.locator('#query').fill('What is the drawer for BX-017?');
   await page.locator('#ask').click();
   await page.locator('#response').getByText('West, upper',{exact:true}).waitFor();
+  await page.locator('#source-dependency').click();
+  await page.getByRole('heading',{name:'Source-removal audit'}).waitFor();
+  await page.getByText('Without stock.csv',{exact:true}).waitFor();
+  await page.locator('#response').getByText('refused',{exact:true}).waitFor();
   await page.setViewportSize({width:1280,height:800});
   await page.locator('#query').fill('Who inspects worn seals on a Sunday?');
   await page.locator('#ask').click();

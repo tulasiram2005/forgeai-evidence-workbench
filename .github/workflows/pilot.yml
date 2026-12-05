@@ -1,7 +1,7 @@
 name: Reviewer workflow
 on:
   push:
-    branches: [codex/pointer-review-pilot]
+    branches: [codex/pointer-review-pilot, reviewer-evidence-integrity]
     paths: ['public/**', 'examples/repair-desk/**', 'qa/**', 'scripts/repair-desk.mjs', '.github/workflows/pilot.yml']
 permissions:
   contents: read
@@ -17,6 +17,12 @@ jobs:
       - run: pip install -r requirements-pdf.txt
       - run: npm test
       - run: node scripts/repair-desk.mjs > /tmp/repair.json && diff evidence/repair-desk/receipt.json /tmp/repair.json
+      - if: github.ref_name == 'reviewer-evidence-integrity'
+        run: |
+          node scripts/reviewer-integrity.mjs > /tmp/integrity.json
+          diff evidence/reviewer-integrity/result.json /tmp/integrity.json
+          node scripts/compare-human-conservation.mjs > /tmp/conservation.json
+          diff evidence/conservation-human/results.json /tmp/conservation.json
       - run: npm ci --prefix qa && qa/node_modules/.bin/playwright-core install --with-deps chromium
       - run: |
           python3 -m http.server 8437 --bind 127.0.0.1 --directory public >/tmp/http.log 2>&1 &
