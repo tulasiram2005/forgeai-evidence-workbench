@@ -431,6 +431,7 @@ function clearReviewResult() {
   reviewRevision++;
   receipt = null;
   byId('review-results').replaceChildren();
+  byId('review-summary').replaceChildren();
   byId('review-message').textContent = '';
   byId('review-download').hidden = true;
 }
@@ -468,12 +469,19 @@ byId('review-run').onclick = async () => {
     if (revision !== reviewRevision) return;
     receipt=output;
     byId('review-message').textContent=output.passed+' of '+output.total+' reviewer cases passed.';
+    const labels={answered:'Expected answers',refused:'Expected refusals',clarify:'Expected clarifications'};
+    byId('review-summary').replaceChildren(...Object.entries(output.byExpected).filter(([,c])=>c.total).map(([status,c])=>{
+      const cell=item('div');
+      cell.append(item('dt',labels[status]),item('dd',c.passed+' / '+c.total+' passed'));
+      if(c.errors)cell.append(item('dd',c.errors+' execution '+(c.errors===1?'error':'errors')));
+      return cell;
+    }));
     byId('review-results').replaceChildren(...output.results.map((result,index)=>{
       const block=item('article',undefined,'result-card');
-      block.append(item('span',result.passed?'Pass':'Fail','tag '+(result.passed?'pass':'fail')),item('h3',output.cases[index].question),
-        evidenceRow('Observed',result.actual.status),item('p',result.actual.text));
-      for(const issue of result.issues) block.append(evidenceRow('Mismatch',issue));
-      for(const citation of result.actual.citations) block.append(evidenceRow('Source',citation.source+' · '+citation.id));
+      block.append(item('span',result.outcome==='error'?'Execution error':result.passed?'Pass':'Fail','tag '+(result.passed?'pass':'fail')),item('h3',output.cases[index].question));
+      if(result.actual)block.append(evidenceRow('Observed',result.actual.status),item('p',result.actual.text));
+      for(const issue of result.issues) block.append(evidenceRow(result.actual?'Mismatch':'Error',issue));
+      for(const citation of result.actual?.citations ?? []) block.append(evidenceRow('Source',citation.source+' · '+citation.id));
       return block;
     }));
     byId('review-download').hidden=false;

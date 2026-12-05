@@ -46,6 +46,23 @@ try {
   const sources=await page.locator('#response blockquote strong').allTextContents();
   assert.equal(sources.length,3);
   assert.ok(sources.some(source=>source.includes('handover.md')));
+  await page.locator('#tab-review').click();
+  await page.locator('#review-question').fill('What is the drawer for BX-017?');
+  await page.locator('#review-facts').fill('West, upper');
+  await page.locator('#review-source').fill('stock.csv');
+  await page.locator('#review-form button').click();
+  await page.locator('#review-run').click();
+  await page.locator('#review-summary').getByText('1 / 1 passed').waitFor();
+  const download=page.waitForEvent('download');
+  await page.locator('#review-download').click();
+  const receipt=JSON.parse(readFileSync(await (await download).path(),'utf8'));
+  assert.equal(receipt.results[0].outcome,'pass');
+  assert.equal(receipt.suiteSha256.length,64);
+  for(const width of [360,1280]){
+    await page.setViewportSize({width,height:800});
+    const violations=await page.evaluate(async()=>(await axe.run('#review')).violations.map(v=>v.id));
+    assert.deepEqual(violations,[]);
+  }
   assert.deepEqual(external,[]);
   console.log(JSON.stringify({record:'West, upper',status:await page.locator('#response .kicker').first().textContent(),sources,external},null,2));
 }finally{await browser.close();}

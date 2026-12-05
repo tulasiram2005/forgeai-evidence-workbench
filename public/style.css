@@ -273,3 +273,7 @@ del {background:#f6dfd2;color:#743a25} ins {background:#dceadc;color:#19452d}
   .intake-actions {flex-wrap:wrap}
   .intake-actions .primary,#source-count {white-space:nowrap}
 }
+.review-summary {display:flex;flex-wrap:wrap;gap:12px 32px;border-block:1px solid var(--line);padding:12px 0;margin:16px 0}
+.review-summary:empty {display:none}
+.review-summary dt {font-size:13px;color:var(--muted)}
+.review-summary dd {margin:4px 0 0;font:600 14px var(--mono);color:var(--ink)}

@@ -371,3 +371,14 @@ test('catalogue intake rejects ambiguous headers and shifted records and accepts
   const legacy=compile('code,drawer\rBX-017,"West, upper"\rBX-018,South\r');
   assert.deepEqual(legacy.definition.chunks.map(c=>c.row),[['BX-017','West, upper'],['BX-018','South']]);
 });
+
+test('blind trial keeps execution failures and scores the remaining cases independently',async()=>{
+  const cases=[{question:'Missing runtime?',status:'refused'},{question:'Which one?',status:'clarify'}];
+  const runner=(_def,q)=>{if(q===cases[0].question)throw Error('Runtime offline');return {status:'clarify',text:'Which item?',citations:[]};};
+  const report=await runReview(run.definition,cases,runner);
+  assert.deepEqual(report.results.map(r=>r.outcome),['error','pass']);
+  assert.equal(report.passed,1);
+  assert.equal(report.total,2);
+  assert.deepEqual(report.byExpected.refused,{passed:0,total:1,errors:1});
+  assert.notEqual(report.suiteSha256,(await runReview(run.definition,cases.slice(1),runner)).suiteSha256);
+});

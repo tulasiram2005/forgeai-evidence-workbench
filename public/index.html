@@ -39,7 +39,7 @@
 <label for="review-source">Expected source filename (optional)</label><input id="review-source" maxlength="300">
 <button class="outline" type="submit">Add question</button></form></section>
 <aside><h2>Your questions</h2><div id="review-list"></div><button id="review-run" class="primary" disabled>Run blind review</button></aside></div>
-<p id="review-message" role="status"></p><div id="review-results"></div><button id="review-download" class="outline" hidden>Download review receipt</button></section>
+<p id="review-message" role="status"></p><dl id="review-summary" class="review-summary"></dl><div id="review-results"></div><button id="review-download" class="outline" hidden>Download review receipt</button></section>
 <section id="impact" class="view" hidden><h2>Document-change impact</h2>
 <p class="helper">Replay the active build’s questions against a revised agent. Inspect changes before adopting a new policy or catalogue.</p>
 <label for="impact-file">Revised definition or dossier (JSON)</label><input type="file" id="impact-file" accept=".json,application/json">

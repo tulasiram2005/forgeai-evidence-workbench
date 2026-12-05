@@ -31,6 +31,16 @@ To verify source dependence, change **West, upper** to **Vault** in a new build 
 
 From a clone, run `git switch reviewer-evidence-integrity` to select this development branch. Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
 
+### Run a private first-pass trial
+
+Have the document owner prepare a JSON array of questions and expectations before inspecting any answers. Each entry uses `question`, `status` (one of `answered`, `refused`, or `clarify`), and optional `source`. Answered cases also require `facts`, an array of phrases the cited evidence should support. Keep these files outside the repository when working with private material.
+
+```sh
+node cli.mjs review definition.json private-cases.json --trial-dir first-trial
+```
+
+The command reserves a new directory before running the questions. An existing directory stops the run. A completed trial writes `receipt.json` even when individual questions fail. An interrupted trial can leave a directory without a final receipt. The receipt includes separate counts by expected outcome, individual execution errors, all returned answers, and SHA-256 fingerprints of the definition and validated question set. A failing case or execution error yields exit code 2. The browser’s Blind review tab displays the same counts and can export its receipt. Human adjudication is still needed for meaning, exceptions and unsupported extra claims.
+
 Run `node cli.mjs audit-chain DEFINITION.json 'Your question'` on a local document agent. Each round records the response and removes all sources cited in that round before asking again. A duplicate-policy example answers from the desk note, then from the handover, and finally refuses after both are withdrawn. This is one observed removal sequence. It does not enumerate all possible source combinations. [Example receipt](evidence/reviewer-integrity/result.json)
 
 ## System architecture

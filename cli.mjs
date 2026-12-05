@@ -96,7 +96,19 @@ async function main(){
   if(command==='review'){
     const {runReview}=await import('./public/review.mjs');
     const suite=await json(args[1]);
-    const result=await runReview(await json(args[0]),Array.isArray(suite)?suite:suite.cases,runtimeAnswer);
+    const definition=await json(args[0]);
+    const trialDir=flag('--trial-dir');
+    if(args.includes('--trial-dir')){
+      if(!trialDir)throw Error('Supply a new directory for this trial.');
+      // Reserve the destination before asking the runner any questions.
+      await mkdir(trialDir,{mode:0o700});
+    }
+    const result=await runReview(definition,Array.isArray(suite)?suite:suite.cases,runtimeAnswer);
+    if(trialDir){
+      const pending=join(trialDir,'receipt.pending');
+      await writeFile(pending,JSON.stringify(result,null,2)+'\n',{flag:'wx',mode:0o600});
+      await rename(pending,join(trialDir,'receipt.json'));
+    }
     console.log(JSON.stringify(result,null,2));
     if(result.passed!==result.total)process.exitCode=2;
     return;
