@@ -10,6 +10,7 @@ try {
   page.on('request',request=>{
     if(request.url().startsWith('http') && new URL(request.url()).origin!==new URL(url).origin)external.push(request.url());
   });
+  await page.addInitScript({path:new URL('./node_modules/axe-core/axe.min.js',import.meta.url).pathname});
   await page.goto(url);
   await page.locator('#new-run').click();
   for(const width of [360,1280]){
@@ -18,6 +19,8 @@ try {
     const button=await page.locator('#compile').boundingBox();
     assert.ok(button && button.x>=0 && button.x+button.width<=width && button.y+button.height<=800);
     assert.equal(await page.locator('.intake-body').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+    const violations=await page.evaluate(async()=>(await axe.run('#builder')).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})));
+    assert.deepEqual(violations,[]);
     await page.screenshot({path:'/tmp/intake-'+width+'.png'});
   }
   await page.setViewportSize({width:360,height:800});
