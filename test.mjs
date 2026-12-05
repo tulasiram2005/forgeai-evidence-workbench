@@ -362,3 +362,12 @@ test('catalogue arithmetic uses named fields after a source schema change',async
   const missing=build('Look up inventory and calculate totals.',[{name:'stock.csv',text:'code,material,minimum_stock,unit\nMAT200,Tissue,9,sheets'}],{contextual:true}).definition;
   assert.equal(conservationDesk({...missing,catalogue:'stock.csv'},q).status,'refused');
 });
+
+test('catalogue intake rejects ambiguous headers and shifted records and accepts legacy line endings',()=>{
+  const compile=text=>build('Look up inventory.',[{name:'stock.csv',text}],{contextual:true});
+  for(const text of ['code,Code\nA,B','code,\nA,B','code,drawer\nA,B,C','code,drawer\nA']){
+    assert.throws(()=>compile(text),/stock\.csv (?:needs a distinct|data record 1)/);
+  }
+  const legacy=compile('code,drawer\rBX-017,"West, upper"\rBX-018,South\r');
+  assert.deepEqual(legacy.definition.chunks.map(c=>c.row),[['BX-017','West, upper'],['BX-018','South']]);
+});

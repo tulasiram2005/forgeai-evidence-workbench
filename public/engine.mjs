@@ -16,7 +16,10 @@ function csvRows(input) {
     if(c==='"' && quoted && input[i+1]==='"'){value+='"';i++;}
     else if(c==='"') quoted=!quoted;
     else if(c===',' && !quoted){row.push(value.trim());value='';}
-    else if(c==='\n' && !quoted){row.push(value.trim());rows.push(row);row=[];value='';}
+    else if((c==='\n'||c==='\r') && !quoted){
+      if(c==='\r' && input[i+1]==='\n')i++;
+      row.push(value.trim());rows.push(row);row=[];value='';
+    }
     else value+=c;
   }
   if(quoted) throw Error('Unclosed CSV quotation.');
@@ -32,6 +35,11 @@ export function indexDocs(docs, opts={}) {
     let entries=[];
     if(/\.csv$/i.test(d.name)){
       const [head,...rows]=csvRows(d.text);
+      if(!head || !rows.length)throw Error(d.name+' needs a header and at least one data record.');
+      if(head.some(name=>!name) || new Set(head.map(name=>name.toLowerCase())).size!==head.length)
+        throw Error(d.name+' needs a distinct, nonempty name for each column.');
+      const invalid=rows.findIndex(row=>row.length!==head.length);
+      if(invalid!==-1)throw Error(d.name+' data record '+(invalid+1)+' has '+rows[invalid].length+' fields. Expected '+head.length+'.');
       entries=rows.map(r=>({topic:r.slice(0,2).join(' '),text:r.map((v,i)=>(head[i]||'Value')+' = '+v).join(' · '), row:r,...(opts.contextual?{columns:head}:{})}));
     }else {
       const headings=[];
