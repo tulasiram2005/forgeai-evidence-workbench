@@ -34,3 +34,4 @@ jobs:
             /tmp/browser-receipt.json
             /tmp/intake-*.png
             /tmp/ledger-*.png
+            /tmp/view-*.png

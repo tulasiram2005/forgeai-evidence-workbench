@@ -6,6 +6,13 @@ const url=process.argv[2];
 const browser=await chromium.launch();
 try {
   const page=await browser.newPage({viewport:{width:360,height:800}});
+  async function capture(name,selector){
+    for(const width of [360,1280]){
+      await page.setViewportSize({width,height:800});
+      await page.locator(selector).first().evaluate(el=>el.scrollIntoView({block:'start'}));
+      await page.screenshot({path:'/tmp/view-'+name+'-'+width+'.png'});
+    }
+  }
   const external=[];
   page.on('request',request=>{
     if(request.url().startsWith('http') && new URL(request.url()).origin!==new URL(url).origin)external.push(request.url());
@@ -32,6 +39,13 @@ try {
     assert.ok(await page.locator('#case-search').evaluate(el=>el===document.activeElement));
     assert.ok(await page.locator('#cases .case').count()>0);
   }
+  await capture('overview','.mast');
+  await page.locator('#tab-definition').click();
+  await capture('blueprint','#definition');
+  await page.locator('#tab-impact').click();
+  await page.locator('#impact-demo').click();
+  await page.locator('#impact-results summary').first().click();
+  await capture('impact','#impact');
   await page.locator('#new-run').click();
   for(const width of [360,1280]){
     await page.setViewportSize({width,height:800});
@@ -54,10 +68,12 @@ try {
   await page.locator('#query').fill('What is the drawer for BX-017?');
   await page.locator('#ask').click();
   await page.locator('#response').getByText('West, upper',{exact:true}).waitFor();
+  await capture('runner','#runner');
   await page.locator('#source-dependency').click();
   await page.getByRole('heading',{name:'Source-removal audit'}).waitFor();
   await page.getByText('Without stock.csv',{exact:true}).waitFor();
   await page.locator('#response').getByText('Outcome refused',{exact:true}).waitFor();
+  await capture('audit','#response');
   await page.setViewportSize({width:1280,height:800});
   await page.locator('#query').fill('Who inspects worn seals on a Sunday?');
   await page.locator('#ask').click();
@@ -73,6 +89,8 @@ try {
     await toggle.focus();
     await page.keyboard.press('Enter');
     await first.locator('blockquote p').first().waitFor();
+    await first.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await page.screenshot({path:'/tmp/view-passages-'+width+'.png'});
     assert.match(await toggle.innerText(),/Related, not confirmed/);
     assert.equal(await first.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
     await page.keyboard.press('Escape');
@@ -89,6 +107,8 @@ try {
   await page.locator('#review-form button').click();
   await page.locator('#review-run').click();
   await page.locator('#review-summary').getByText('1 / 1 passed').waitFor();
+  await capture('blind-review','#review');
+  await capture('blind-result','#review-summary');
   const download=page.waitForEvent('download');
   await page.locator('#review-download').click();
   const receipt=JSON.parse(readFileSync(await (await download).path(),'utf8'));
