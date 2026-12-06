@@ -277,3 +277,25 @@ del {background:#f6dfd2;color:#743a25} ins {background:#dceadc;color:#19452d}
 .review-summary:empty {display:none}
 .review-summary dt {font-size:13px;color:var(--muted)}
 .review-summary dd {margin:4px 0 0;font:600 14px var(--mono);color:var(--ink)}
+
+.ledger-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.ledger-tools label {margin:0 0 4px;color:var(--muted)}
+.ledger-tools #case-search,.ledger-tools select {height:44px;margin:0}
+.ledger-jump,#reset-cases {background:transparent;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ledger-jump {display:block;margin:0 0 12px auto;padding:10px 0;min-height:40px}
+.ledger-count {display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:8px}
+#case-count {font:12px var(--mono);color:var(--muted)}
+#reset-cases {padding:6px 0}
+.case[open] {box-shadow:inset 3px 0 var(--blue)}
+.case[open] summary {padding-left:8px}
+.case-body {border-color:var(--line)}
+.case-comparison section {padding:10px 0}
+.case-comparison small {color:var(--blue)}
+@media(max-width:420px){.ledger-tools {gap:8px}.ledger-tools select {max-width:120px}}
+@media(min-width:980px){
+  #evidence .score-panel {display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr);gap:8px 24px;padding:24px;align-items:center}
+  #evidence .score-head {grid-row:span 2;display:block}
+  #evidence #score-note {padding:6px 0 0}
+  #evidence #score-meter {margin:0}
+  #evidence .map-key {grid-column:2}
+}

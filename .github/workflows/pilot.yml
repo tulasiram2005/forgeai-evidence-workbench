@@ -33,3 +33,4 @@ jobs:
           path: |
             /tmp/browser-receipt.json
             /tmp/intake-*.png
+            /tmp/ledger-*.png

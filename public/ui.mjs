@@ -78,7 +78,7 @@ function renderCases() {
   const search = byId('case-search').value.trim().toLowerCase();
   const sorted = [...results].sort((a,b) => Number(a.passed)-Number(b.passed));
   for (const result of sorted) {
-    if (search && !(result.id+' '+result.question).toLowerCase().includes(search)) continue;
+    if (search && !(result.id+' '+(result.question ?? definitions.get(result.id)?.question ?? '')).toLowerCase().includes(search)) continue;
     if ((filter === 'fail' && result.passed) || (filter === 'pass' && !result.passed)) continue;
     const definition = definitions.get(result.id) ?? {};
     const details = item('details', undefined, 'case');
@@ -94,7 +94,10 @@ function renderCases() {
     if (definition.status) reference.append(item('strong',pretty(definition.status)));
     const expected = definition.expected ?? definition.facts ?? definition.expectedFacts;
     if (Array.isArray(expected)) {
-      for (const fact of expected) reference.append(item('p',fact.text),item('small',fact.source+' · '+fact.id));
+      for (const fact of expected) {
+        reference.append(item('p',fact?.text ?? format(fact)));
+        if(fact?.source)reference.append(item('small',[fact.source,fact.id].filter(Boolean).join(' · ')));
+      }
     } else if (expected !== undefined) reference.append(item('p',format(expected)));
     const response = item('section');
     response.append(item('h3','Observed'));
@@ -116,8 +119,17 @@ function renderCases() {
     details.append(summary, body);
     list.append(details);
   }
-  if (!list.childElementCount) list.append(item('p', 'No cases match this filter.', 'empty'));
+  const visible=list.childElementCount;
+  byId('case-count').textContent=visible+' of '+results.length+' cases';
+  byId('reset-cases').hidden=!search && filter==='all';
+  if (!visible) list.append(item('p', 'No cases match this filter.', 'empty'));
 }
+byId('reset-cases').onclick=()=>{
+  byId('case-search').value='';
+  byId('case-filter').value='all';
+  renderCases();
+  byId('case-search').focus();
+};
 byId('case-search').addEventListener('input', renderCases);
 byId('case-filter').addEventListener('change', renderCases);
 

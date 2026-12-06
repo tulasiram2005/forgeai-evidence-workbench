@@ -12,6 +12,26 @@ try {
   });
   await page.addInitScript({path:new URL('./node_modules/axe-core/axe.min.js',import.meta.url).pathname});
   await page.goto(url);
+  await page.locator('#cases .case').first().waitFor();
+  for(const width of [360,1280]){
+    await page.setViewportSize({width,height:800});
+    await page.locator('#open-failures').click();
+    assert.equal(await page.locator('#case-filter').inputValue(),'fail');
+    assert.equal(await page.locator('#cases .tag.pass').count(),0);
+    const row=page.locator('#cases .case summary').first();
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#cases .case[open]').first().waitFor();
+    await page.locator('#evidence h2').first().scrollIntoViewIfNeeded();
+    await page.screenshot({path:'/tmp/ledger-'+width+'.png'});
+    const violations=await page.evaluate(async()=>(await axe.run('.evidence-layout>section')).violations.map(v=>v.id));
+    assert.deepEqual(violations,[]);
+    await page.locator('#case-search').fill('no-matching-ledger-case');
+    assert.match(await page.locator('#case-count').textContent(),/^0 of /);
+    await page.locator('#reset-cases').click();
+    assert.ok(await page.locator('#case-search').evaluate(el=>el===document.activeElement));
+    assert.ok(await page.locator('#cases .case').count()>0);
+  }
   await page.locator('#new-run').click();
   for(const width of [360,1280]){
     await page.setViewportSize({width,height:800});
