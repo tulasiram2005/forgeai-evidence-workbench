@@ -1,6 +1,6 @@
 # ForgeAI Evidence Workbench
 
-[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/reviewer-evidence-integrity)
+[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/main)
 
 ForgeAI turns a brief and a document folder into a runnable document agent. The factory writes requirements, selects tools, builds a passage index, generates test questions and records how the agent answered them. Reviewers can inspect the exact passage behind an answer, remove its source, or change a policy and compare the results.
 
@@ -33,9 +33,9 @@ To verify source dependence, change **West, upper** to **Vault** in a new build 
 
 ## Evidence review and source verification
 
-From a clone, run `git switch reviewer-evidence-integrity` to select this development branch. Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
+Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
 
-The review branch combines lexical and semantic suggestions into one list after a refusal. The case ledger labels generated-test scores separately from the frozen unfamiliar-document verdict. The mobile intake and source audit have additional space around their actions. Run the local web interface below to inspect this revision.
+The workbench combines lexical and semantic suggestions into one list after a refusal. The case ledger labels generated-test scores separately from the frozen unfamiliar-document verdict. The mobile intake and source audit have additional space around their actions. Run the local web interface below to inspect this revision.
 
 ### Why the agent withheld an answer
 
@@ -90,12 +90,12 @@ flowchart TD
 
 ## Local setup and first build
 
-Use Git, Node.js 22 or later, npm and Python 3.10 or later with `venv` and pip. The following macOS/Linux commands check out the complete implementation used by the examples. The hosted pilot serves the entry page from [release 601446c](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/601446c). Use that revision instead to inspect deployed behavior.
+Use Git, Node.js 22 or later, npm and Python 3.10 or later with `venv` and pip. The following macOS/Linux commands check out the complete implementation used by the examples. The previous hosted pilot is archived at [release 601446c](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/601446c).
 
 ```sh
 git clone https://github.com/tulasiram2005/forgeai-evidence-workbench.git
 cd forgeai-evidence-workbench
-git switch reviewer-evidence-integrity
+git switch main
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements-pdf.txt
