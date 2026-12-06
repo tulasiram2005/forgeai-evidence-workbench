@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {build,answer} from '../public/engine.mjs';
+import {runReview} from '../public/review.mjs';
+import {auditSources,traceSourceDependency} from '../public/source-audit.mjs';
+const question='What is the collection deadline?';
+const documents=['desk-note.txt','handover.txt'].map(name=>({name,text:'Collection deadline: Submit by noon.'}));
+const {definition}=build('Explain the collection deadline.',documents);
+const genuine=answer(definition,question);
+const invented={status:'answered',text:'Friday',citations:[{...genuine.citations[0],text:'Collection deadline: Friday.'}]};
+const check=await runReview(definition,[{question,status:'answered',facts:['Friday']}],()=>invented);
+assert.equal(check.passed,0);
+await assert.rejects(auditSources(definition,question,()=>invented,genuine),/indexed passage/);
+const trace=await traceSourceDependency(definition,question);
+assert.deepEqual(trace.rounds.map(row=>row.response.status),['answered','answered','refused']);
+console.log(JSON.stringify({experiment:'Synthetic reviewer regression',alteredQuoteIssues:check.results[0].issues,trace},null,2));

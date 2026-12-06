@@ -1,4 +1,5 @@
-import { answer } from './engine.mjs';
+import {documentEvidence} from './citation-check.mjs';
+import { answer, localToolAnswer } from './engine.mjs';
 
 const words = text => text.normalize('NFKC').toLowerCase().match(/[+-]?\d+(?:[.,]\d+)*|[\p{L}\p{N}]+/gu) ?? [];
 
@@ -22,23 +23,51 @@ export function validateCase(entry) {
   return {question:entry.question.trim(), status:entry.status, facts:facts.map(f => f.trim()), source:source.trim()};
 }
 
+async function fingerprint(value) {
+  const bytes=new TextEncoder().encode(JSON.stringify(value));
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash), byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
 export async function runReview(definition, cases, runner=answer) {
   if (!Array.isArray(cases) || !cases.length || cases.length > 50) throw Error('Add between 1 and 50 questions.');
   const validated = cases.map(validateCase);
   if (new Set(validated.map(c => c.question.toLowerCase())).size !== validated.length) throw Error('Each review question must be distinct.');
-  const bytes = new TextEncoder().encode(JSON.stringify(definition));
-  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  const definitionSha256=await fingerprint(definition);
+  const suiteSha256=await fingerprint(validated);
+  const byExpected=Object.fromEntries(['answered','refused','clarify'].map(status=>[status,{total:0,passed:0,errors:0}]));
   const results = [];
   for (const entry of validated) {
-    const actual = await runner(definition, entry.question);
-    const issues = [];
+    const counts=byExpected[entry.status];
+    counts.total++;
+    let actual;
+    try {
+      actual=await runner(definition,entry.question);
+      if(typeof actual?.text!=='string' || !Array.isArray(actual.citations) || typeof actual.status!=='string')
+        throw Error('Runner returned an incomplete response.');
+    } catch(error) {
+      counts.errors++;
+      results.push({passed:false,actual:null,issues:[String(error?.message ?? error)],outcome:'error'});
+      continue;
+    }
+    const {evidence,problems:issues}=documentEvidence(definition.chunks,actual);
+    const deterministicTool=['current_date','calculator'].includes(actual.tool) && !actual.citations?.length
+      ? localToolAnswer(definition,entry.question) : null;
+    const verifiedTool=deterministicTool?.status==='answered' && deterministicTool.tool===actual.tool && deterministicTool.text===actual.text;
     if (actual.status !== entry.status) issues.push('Expected '+entry.status+'; observed '+actual.status+'.');
     for (const fact of entry.facts) {
       if (!containsPhrase(actual.text, fact)) issues.push('Missing phrase: '+fact);
     }
-    if (entry.source && !actual.citations.some(c => c.source === entry.source)) issues.push('Missing source: '+entry.source);
-    results.push({passed:issues.length === 0, issues, actual});
+    const relevant=entry.source ? evidence.filter(c=>c.source===entry.source) : evidence;
+    if(entry.source && !relevant.length) issues.push('Missing source: '+entry.source);
+    else if(!verifiedTool) {
+      for(const fact of entry.facts){
+        if(!relevant.some(c=>containsPhrase(c.text,fact))) issues.push('Source does not support phrase: '+fact);
+      }
+    }
+    if(!issues.length)counts.passed++;
+    results.push({passed:issues.length === 0, issues, actual,outcome:issues.length?'mismatch':'pass'});
   }
-  return {version:1, definitionSha256:Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join(''),
+  return {version:2, definitionSha256, suiteSha256, byExpected,
     passed:results.filter(r => r.passed).length, total:results.length, cases:validated, results};
 }

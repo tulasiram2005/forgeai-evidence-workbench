@@ -1,0 +1,44 @@
+name: CPU rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [v2]
+    paths: ['.github/workflows/rehearse.yml']
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-pdf.txt -r retrieval/requirements.txt reportlab
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('sentence-transformers/all-MiniLM-L6-v2', revision='c9745ed1d9f207416be6d2e6f8de32d1f16199bf',ignore_patterns=['onnx/*','openvino/*','*.h5','*.msgpack','*.ot','pytorch_model.bin'])"
+      - run: |
+          curl --fail --location --retry 3 https://github.com/ollama/ollama/releases/download/v0.13.5/ollama-linux-amd64.tgz -o /tmp/forge-ollama.tgz
+          echo '41fb93ff8be35e4d2d22bafd1c42b487efb15b766076d976766bd1ee4db3f8e2  /tmp/forge-ollama.tgz' | sha256sum --check --strict
+          mkdir /tmp/forge-ollama
+          tar -xzf /tmp/forge-ollama.tgz -C /tmp/forge-ollama
+          export PATH=/tmp/forge-ollama/bin:$PATH
+          ollama serve >/tmp/ollama.log 2>&1 &
+          pid=$!
+          for attempt in {1..30}; do if curl -fsS http://localhost:11434/api/tags; then break; fi; sleep 1; done
+          ollama pull qwen2.5:1.5b
+          kill "$pid"
+          scripts/rehearse.sh /tmp/receipts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: clean-rehearsal
+          path: /tmp/receipts

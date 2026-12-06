@@ -1,10 +1,14 @@
 # ForgeAI Evidence Workbench
 
-[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/a31a572)
+[Open the live workbench](https://forgeai-evidence-workbench.onrender.com/) · [Watch the recorded walkthrough, 3 min 41 sec](https://forgeai-evidence-workbench.onrender.com/demo/forgeai-walkthrough.mp4) · [Browse the complete implementation](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/main)
 
 ForgeAI turns a brief and a document folder into a runnable document agent. The factory writes requirements, selects tools, builds a passage index, generates test questions and records how the agent answered them. Reviewers can inspect the exact passage behind an answer, remove its source, or change a policy and compare the results.
 
 The public release is an **evidence-review workbench**. Exact inventory lookups work on supported CSV layouts. Reliability on unfamiliar, naturally phrased questions remains limited. The benchmarks below show how often the agent retrieved a supported answer and how often it withheld one.
+
+## Problem and approach
+
+A team can turn a policy folder into a confident but incorrect answer simply by retrieving a passage on the right topic. ForgeAI makes that failure inspectable. The same brief that selects the agent’s tools also sets its scope. Each build retains the generated tests, cited passages and failed cases. Withdrawing a cited document tests whether another source independently supports the answer. Replaying the same questions after a policy revision reveals which decisions changed.
 
 ## Try the live demo with your own data
 
@@ -27,6 +31,30 @@ BX-044,East,satin
 
 To verify source dependence, change **West, upper** to **Vault** in a new build and repeat the first question. The answer and cited row should both change. In the bundled shore workspace, **Remove a source** and **Change a policy** demonstrate the corresponding audit and revision views. Download the dossier before closing a custom build. Browser intake accepts TXT, Markdown and CSV. Use the CLI for PDF and DOCX.
 
+## Evidence review and source verification
+
+Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
+
+The workbench combines lexical and semantic suggestions into one list after a refusal. The case ledger labels generated-test scores separately from the frozen unfamiliar-document verdict. The mobile intake and source audit have additional space around their actions. Run the local web interface below to inspect this revision.
+
+### Why the agent withheld an answer
+
+New evidence-first browser runs explain when a lookup matched zero or several eligible topic labels. The runner and ledger show the decision alongside related passages. Older receipts display the evidence recorded at the time.
+
+An exploratory comparison on 315 previously inspected questions replaced only the final exact-label refusal with the first eligible suggested passage. This recovered 20 correct answers and introduced 95 additional false answers on 105 near misses. The relaxed rule failed the safety criterion and stays outside the product. Reproduce with `node scripts/withholding-study.mjs` after local setup. [Paired case results](evidence/post-submission/withholding-study.json)
+
+### Run a private first-pass trial
+
+Have the document owner prepare a JSON array of questions and expectations before inspecting any answers. Each entry uses `question`, `status` (one of `answered`, `refused`, or `clarify`), and optional `source`. Answered cases also require `facts`, an array of phrases the cited evidence should support. Keep these files outside the repository when working with private material.
+
+```sh
+node cli.mjs review definition.json private-cases.json --trial-dir first-trial
+```
+
+The command reserves a new directory before running the questions. An existing directory stops the run. A completed trial writes `receipt.json` even when individual questions fail. An interrupted trial can leave a directory without a final receipt. The receipt includes separate counts by expected outcome, individual execution errors, all returned answers, and SHA-256 fingerprints of the definition and validated question set. A failing case or execution error yields exit code 2. The browser’s Blind review tab displays the same counts and can export its receipt. Human adjudication is still needed for meaning, exceptions and unsupported extra claims.
+
+Run `node cli.mjs audit-chain DEFINITION.json 'Your question'` on a local document agent. Each round records the response and removes all sources cited in that round before asking again. A duplicate-policy example answers from the desk note, then from the handover, and finally refuses after both are withdrawn. This is one observed removal sequence. It does not enumerate all possible source combinations. [Example receipt](evidence/reviewer-integrity/result.json)
+
 ## System architecture
 
 ```mermaid
@@ -47,6 +75,12 @@ flowchart TD
     Runner --> Answer["Cited answer, clarification or refusal"]
     Answer --> Audit["Review sources, withdraw evidence or compare revisions"]
     Answer -.-> Search["Optional browser passage search after refusal"]
+    Search --> Pointers["Group original passages by source and passage ID"]
+    Audit --> Chain["Repeat after withdrawing cited sources"]
+    Files --> Trial["Private first-pass expectations and frozen input hashes"]
+    Trial --> Review["Check quoted text, passage ID and expected facts"]
+    Review --> Receipt["Export per-case verdicts and errors"]
+    Release --> Ledger["Show build scores alongside the separate frozen benchmark"]
     Files -.-> Labs["CLI experiments: paired agents and policy scenarios"]
 ```
 
@@ -56,12 +90,12 @@ flowchart TD
 
 ## Local setup and first build
 
-Use Git, Node.js 22 or later, npm and Python 3.10 or later with `venv` and pip. The following macOS/Linux commands check out the complete implementation used by the examples. The hosted pilot runs [release 601446c](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/601446c). Use that revision instead to inspect deployed behavior.
+Use Git, Node.js 22 or later, npm and Python 3.10 or later with `venv` and pip. The following macOS/Linux commands check out the complete implementation used by the examples. The previous hosted pilot is archived at [release 601446c](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/601446c).
 
 ```sh
 git clone https://github.com/tulasiram2005/forgeai-evidence-workbench.git
 cd forgeai-evidence-workbench
-git switch --detach a31a572
+git switch main
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements-pdf.txt
@@ -134,3 +168,24 @@ Balanced accuracy averages supported-answer recall and refusal recall. Overall p
 The requester specified the reference-desk instructions, CSV lookup and calculator permissions, evidence requirements, refusal rules and trade-off. The executable translation was frozen before scoring. On the same 37 published conservation cases, the factory passed 34 and the requester-designed agent passed 31. Both passed 31 and both missed three. The factory alone passed three paraphrases. There were no requester-only wins. This is a published-suite comparison with previously known aggregate results.
 
 Run `node scripts/compare-human-conservation.mjs` to reproduce the paired scores, or `node scripts/test-conservation-desk.mjs` to check the policy-specific behavior. The latter includes a request for 25 glassine sleeves that returns two whole packs at 24 sleeves per pack, with a citation to the catalogue row. [Policy and design](https://github.com/tulasiram2005/forgeai-evidence-workbench/blob/a31a572/examples/conservation-human/policy.json) · [Method and full responses](https://github.com/tulasiram2005/forgeai-evidence-workbench/tree/a31a572/evidence/conservation-human)
+
+
+## Implementation coverage
+
+| Capability | Implementation and evidence |
+| --- | --- |
+| Intake and groundability | The CLI inspects the files, records supported topics and scope gaps, and can ask about audience and tone with `--interview`. [Example requirements](evidence/shore/requirements.json) |
+| Agent and test generation | Each definition contains its prompt, retrieval settings, tool permissions and response contract. The generated questions include source facts, refusals and edge cases. [Definition](evidence/conservation/definition.json) · [Cases](evidence/conservation/evals.json) · [Local generation prompts](model.mjs) |
+| Judge and optimizer | The judge evaluates facts, citations and response status. The original build loop selects repairs using observed failures. The release path uses a narrower search over conjunction splitting, selects on tuning and validation cases, and scores the reserved test slice after selection. [Compiler](public/engine.mjs) · [Iteration log](evidence/shore/iterations.json) |
+| Reporting, execution and demonstrations | The generic runner loads a definition. Each example includes the input brief, source files and synthesis notes. The two dossiers include generated cases, failures and retained definitions. [Shore dossier](evidence/shore) · [Conservation dossier](evidence/conservation) |
+| Prompt comparison and budget | The local tournament evaluates competing prompts and records the winner. The CLI enforces elapsed-time limits during compilation and optimization after intake. [Tournament comparison](evidence/shore-prompt-tournament/comparison.json) · [Budget implementation](cli.mjs) |
+| Approval and manual comparator | With `--checkpoint`, a requester can inspect and approve requirements before compilation or cancel. The conservation comparison replays a requester-specified policy on published cases. [Method and paired results](evidence/conservation-human) |
+| Regression and hosted interface | The revision workflow replays old questions after a source change. The browser supports custom builds, chat, evidence inspection and dossier export. [Revision receipt](evidence/shore/change-impact.json) |
+
+## Security and handling
+
+The hosted workbench compiles browser uploads locally. Its content security policy restricts connections to the same origin. The optional CLI weather tool makes an external request. Downloaded dossiers can include source text, so store exports according to the source documents’ access requirements. The browser test workflow uses read-only repository access. Workflow actions are pinned to commit hashes and checkout credentials are removed before project commands run.
+
+## Conclusion
+
+The strongest demonstrated use is reviewing exact catalogue lookups and tracing decisions back to source material. The unfamiliar-document benchmark supports retaining human review for natural-language policy answers. A new domain owner can use the private first-pass procedure above to measure both supported answers and false assertions on their own documents.

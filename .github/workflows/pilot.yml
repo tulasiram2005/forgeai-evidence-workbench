@@ -1,0 +1,39 @@
+name: Reviewer workflow
+on:
+  push:
+    branches: [codex/pointer-review-pilot, reviewer-evidence-integrity]
+    paths: ['public/**', 'examples/repair-desk/**', 'qa/**', 'scripts/repair-desk.mjs', '.github/workflows/pilot.yml']
+permissions:
+  contents: read
+jobs:
+  exercise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements-pdf.txt
+      - run: npm test
+      - run: node scripts/repair-desk.mjs > /tmp/repair.json && diff evidence/repair-desk/receipt.json /tmp/repair.json
+      - if: github.ref_name == 'reviewer-evidence-integrity'
+        run: |
+          node scripts/reviewer-integrity.mjs > /tmp/integrity.json
+          diff evidence/reviewer-integrity/result.json /tmp/integrity.json
+          node scripts/compare-human-conservation.mjs > /tmp/conservation.json
+          diff evidence/conservation-human/results.json /tmp/conservation.json
+      - run: npm ci --prefix qa && qa/node_modules/.bin/playwright-core install --with-deps chromium
+      - run: |
+          python3 -m http.server 8437 --bind 127.0.0.1 --directory public >/tmp/http.log 2>&1 &
+          node qa/repair-desk.mjs http://127.0.0.1:8437 > /tmp/browser-receipt.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reviewer-browser-receipt
+          path: |
+            /tmp/browser-receipt.json
+            /tmp/intake-*.png
+            /tmp/ledger-*.png
+            /tmp/view-*.png
