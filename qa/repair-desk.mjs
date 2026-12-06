@@ -64,7 +64,22 @@ try {
   await page.locator('#response').getByText('Why withheld',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Search passages by meaning'}).click();
   await page.getByRole('heading',{name:'Passages to inspect'}).waitFor({timeout:90000});
-  const sources=await page.locator('#response blockquote strong').allTextContents();
+  const semantic=page.getByRole('heading',{name:'Passages to inspect'}).locator('..');
+  const disclosures=semantic.locator('details.related-source');
+  const first=disclosures.first();
+  const toggle=first.locator('summary');
+  for(const width of [360,1280]){
+    await page.setViewportSize({width,height:800});
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await first.locator('blockquote p').first().waitFor();
+    assert.match(await toggle.innerText(),/Related, not confirmed/);
+    assert.equal(await first.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await first.evaluate(el=>el.open),false);
+    assert.ok(await toggle.evaluate(el=>el===document.activeElement));
+  }
+  const sources=await semantic.locator('blockquote strong').allTextContents();
   assert.equal(sources.length,3);
   assert.ok(sources.some(source=>source.includes('handover.md')));
   await page.locator('#tab-review').click();

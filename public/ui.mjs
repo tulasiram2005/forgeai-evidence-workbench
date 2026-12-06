@@ -274,9 +274,7 @@ byId('chat-form').addEventListener('submit', async event => {
           const {inspectPassages}=await import('./browser-minilm.mjs');
           const passages=await inspectPassages(startingRun.definition,question);
           sources.replaceChildren(item('h4','Passages to inspect'),item('p','A passage may mention the subject and omit the fact you asked for.'));
-          for(const p of passages){
-            const block=item('blockquote');block.append(item('strong',p.source+' · '+p.id),item('p',p.text));sources.append(block);
-          }
+          appendRelatedSources(sources,passages);
         }catch(error){
           sources.textContent='Passage search could not load. '+error.message;
           inspect.disabled=false;
@@ -572,13 +570,40 @@ function showPointers(panel,response){
   if(response.status!=='refused')return;
   if(response.withheldReason)panel.append(evidenceRow('Why withheld',response.withheldReason));
   if(!response.pointers?.length)return;
-  const list=item('ul');
-  for(const p of response.pointers){
-    const li=item('li'),mark=item('mark',p.highlighted??p.text);
-    li.append(item('small',p.source+' · '+p.id),mark);
-    list.append(li);
+  panel.append(item('h4','Related passages'));
+  appendRelatedSources(panel,response.pointers);
+}
+
+function appendRelatedSources(panel,passages){
+  const groups=new Map();
+  for(const passage of passages){
+    if(!groups.has(passage.source))groups.set(passage.source,[]);
+    groups.get(passage.source).push(passage);
   }
-  panel.append(item('h4','Closest evidence, not confirmed'),list);
+  for(const [source,rows] of groups){
+    const disclosure=item('details',undefined,'related-source');
+    const summary=item('summary');
+    summary.append(item('strong',source),item('small','Related, not confirmed'));
+    disclosure.append(summary);
+    for(const row of rows){
+      const quote=item('blockquote');
+      quote.append(item('strong',source+' · '+row.id));
+      const body=item('p');
+      const start=row.highlighted ? row.text.indexOf(row.highlighted) : -1;
+      if(start<0 || row.highlighted===row.text)body.textContent=row.text;
+      else body.append(row.text.slice(0,start),item('mark',row.highlighted),row.text.slice(start+row.highlighted.length));
+      quote.append(body);
+      disclosure.append(quote);
+    }
+    disclosure.addEventListener('keydown',event=>{
+      if(event.key==='Escape' && disclosure.open){
+        event.preventDefault();
+        disclosure.open=false;
+        summary.focus();
+      }
+    });
+    panel.append(disclosure);
+  }
 }
 
 byId('remove-step').onclick=async()=>{
