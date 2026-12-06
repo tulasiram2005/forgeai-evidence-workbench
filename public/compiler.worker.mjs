@@ -20,7 +20,7 @@ self.addEventListener('message',async event=>{
     const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     const sha256=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
     const {contextualRunner}=await import('./browser-minilm.mjs');
-    const runner=options.contextualReview?await contextualRunner({chunks},cases.map(c=>c.question)):strictAnswer;
+    const runner=options.contextualReview?await contextualRunner({chunks},cases.map(c=>c.question)):(def,q)=>strictAnswer(def,q,true);
     const run=build(brief,documents,{...opts,approvedRequirements:requirements,
       prepareRunner:()=>runner,commitTest:()=>({sha256})});
     run.definition.runtime={kind:options.contextualReview?'contextual-minilm':'evidence-first'};

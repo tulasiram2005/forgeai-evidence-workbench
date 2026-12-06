@@ -259,7 +259,7 @@ byId('chat-form').addEventListener('submit', async event => {
   const button = byId('ask');
   button.disabled = true;
   try {
-    const response = await answer(activeRun.definition, question);
+    const response = await answer(activeRun.definition, question,true);
     if (activeRun !== startingRun) return;
     const panel = item('div', undefined, 'result-card');
     panel.append(item('div', pretty(response.status), 'kicker'), item('h3', 'Agent response'), item('p', response.text));
@@ -569,7 +569,9 @@ byId('impact-download').onclick=()=>download(impactReport,'forgeai-impact.json')
 loadRun('shore');
 
 function showPointers(panel,response){
-  if(response.status!=='refused'||!response.pointers?.length)return;
+  if(response.status!=='refused')return;
+  if(response.withheldReason)panel.append(evidenceRow('Why withheld',response.withheldReason));
+  if(!response.pointers?.length)return;
   const list=item('ul');
   for(const p of response.pointers){
     const li=item('li'),mark=item('mark',p.highlighted??p.text);

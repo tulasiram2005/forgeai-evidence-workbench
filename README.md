@@ -31,6 +31,12 @@ To verify source dependence, change **West, upper** to **Vault** in a new build 
 
 From a clone, run `git switch reviewer-evidence-integrity` to select this development branch. Run `node scripts/reviewer-integrity.mjs` to replay a deliberately altered quotation and a duplicate-source experiment. The document reviewer verifies cited passage IDs, filenames and quoted text even when the reviewer omits an expected filename. A matching quotation establishes provenance; a human reviewer must still decide whether it answers the question in context.
 
+### Why the agent withheld an answer
+
+New evidence-first browser runs explain when a lookup matched zero or several eligible topic labels. The runner and ledger show the decision alongside related passages. Older receipts display the evidence recorded at the time.
+
+An exploratory comparison on 315 previously inspected questions replaced only the final exact-label refusal with the first eligible suggested passage. This recovered 20 correct answers and introduced 95 additional false answers on 105 near misses. The relaxed rule failed the safety criterion and stays outside the product. Reproduce with `node scripts/withholding-study.mjs` after local setup. [Paired case results](evidence/post-submission/withholding-study.json)
+
 ### Run a private first-pass trial
 
 Have the document owner prepare a JSON array of questions and expectations before inspecting any answers. Each entry uses `question`, `status` (one of `answered`, `refused`, or `clarify`), and optional `source`. Answered cases also require `facts`, an array of phrases the cited evidence should support. Keep these files outside the repository when working with private material.

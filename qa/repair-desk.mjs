@@ -61,6 +61,7 @@ try {
   await page.setViewportSize({width:1280,height:800});
   await page.locator('#query').fill('Who inspects worn seals on a Sunday?');
   await page.locator('#ask').click();
+  await page.locator('#response').getByText('Why withheld',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Search passages by meaning'}).click();
   await page.getByRole('heading',{name:'Passages to inspect'}).waitFor({timeout:90000});
   const sources=await page.locator('#response blockquote strong').allTextContents();
