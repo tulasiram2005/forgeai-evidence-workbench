@@ -98,7 +98,11 @@ try {
     assert.ok(await toggle.evaluate(el=>el===document.activeElement));
   }
   const sources=await semantic.locator('blockquote strong').allTextContents();
-  assert.equal(sources.length,3);
+  assert.ok(sources.length>=3);
+  assert.equal(new Set(sources).size,sources.length);
+  const names=await page.locator('#response .related-source summary strong').allTextContents();
+  assert.equal(new Set(names).size,names.length);
+  await page.getByText('Passage search complete.',{exact:true}).waitFor();
   assert.ok(sources.some(source=>source.includes('handover.md')));
   await page.locator('#tab-review').click();
   await page.locator('#review-question').fill('What is the drawer for BX-017?');

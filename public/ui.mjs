@@ -263,7 +263,7 @@ byId('chat-form').addEventListener('submit', async event => {
     if (activeRun !== startingRun) return;
     const panel = item('div', undefined, 'result-card');
     panel.append(item('div', pretty(response.status), 'kicker'), item('h3', 'Agent response'), item('p', response.text));
-    showPointers(panel,response);
+    const related=showPointers(panel,response);
     if(response.status==='refused'){
       const inspect=item('button','Search passages by meaning','outline');
       const sources=item('div');sources.setAttribute('aria-live','polite');
@@ -273,8 +273,18 @@ byId('chat-form').addEventListener('submit', async event => {
         try{
           const {inspectPassages}=await import('./browser-minilm.mjs');
           const passages=await inspectPassages(startingRun.definition,question);
-          sources.replaceChildren(item('h4','Passages to inspect'),item('p','A passage may mention the subject and omit the fact you asked for.'));
-          appendRelatedSources(sources,passages);
+          const unique=new Map();
+          for(const p of [...(response.pointers??[]),...passages]){
+            const key=JSON.stringify([p.source,p.id]);
+            if(!unique.has(key))unique.set(key,p);
+          }
+          related.replaceChildren();
+          if(unique.size)related.append(item('h4','Passages to inspect'));
+          appendRelatedSources(related,unique.values());
+          sources.textContent='Passage search complete.';
+          sources.tabIndex=-1;
+          if(document.activeElement===inspect)sources.focus();
+          inspect.remove();
         }catch(error){
           sources.textContent='Passage search could not load. '+error.message;
           inspect.disabled=false;
@@ -305,7 +315,7 @@ byId('chat-form').addEventListener('submit', async event => {
             for(const cite of trial.response.citations)block.append(evidenceRow('Remaining source',cite.source+' · '+cite.id));
             output.append(block);
           }
-          const save=item('button','Download audit','outline');
+          const save=item('button','Download audit','outline audit-download');
           save.onclick=()=>download(receipt,'forgeai-source-audit.json');
           output.append(save);
         } catch(error){output.textContent=error.message;audit.disabled=false;}
@@ -569,9 +579,13 @@ loadRun('shore');
 function showPointers(panel,response){
   if(response.status!=='refused')return;
   if(response.withheldReason)panel.append(evidenceRow('Why withheld',response.withheldReason));
-  if(!response.pointers?.length)return;
-  panel.append(item('h4','Related passages'));
-  appendRelatedSources(panel,response.pointers);
+  const related=item('div');
+  panel.append(related);
+  if(response.pointers?.length){
+    related.append(item('h4','Related passages'));
+    appendRelatedSources(related,response.pointers);
+  }
+  return related;
 }
 
 function appendRelatedSources(panel,passages){
@@ -622,6 +636,7 @@ byId('remove-step').onclick=async()=>{
 byId('policy-step').onclick=()=>{selectView('impact');byId('impact-demo').click();};
 fetch('./runs/submission.json').then(r=>r.json()).then(({summary,fresh,cases})=>{
   const root=byId('fresh-trust'),strict=fresh.find(r=>r.config==='strict'),control=fresh.find(r=>r.config==='alwaysRefuse');
+  byId('ledger-verdict').textContent='Frozen evidence-first evaluation on unfamiliar documents: '+strict.answerableRecall.count+'/'+strict.answerableRecall.total+' supported answers. Release verdict: do not ship for autonomous answering.';
   root.replaceChildren(item('p','Fresh suite · '+strict.answerableRecall.count+'/'+strict.answerableRecall.total+' supported answers. '+strict.nearMissFalseAnswers.count+'/'+strict.nearMissFalseAnswers.total+' near-miss false answers.'),
     item('p','Balanced accuracy: evidence-first '+(100*strict.balancedAccuracy).toFixed(1)+'%, always refuse '+(100*control.balancedAccuracy).toFixed(1)+'%.'));
   const development=summary.find(r=>r.suite==='holdout4');
